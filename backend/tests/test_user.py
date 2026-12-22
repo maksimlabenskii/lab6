@@ -1,11 +1,12 @@
+from importlib import import_module
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from backend.src.user_backend.__main__ import app
-from backend.src.user_backend.routers import user as user_router
+from backend.src.user_backend.main import app
 
 
 @pytest.fixture
@@ -15,6 +16,7 @@ def user_data():
 
 @pytest.fixture
 def api(monkeypatch, user_data):
+    user_router = import_module("backend.src.user_backend.routers.user")
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -36,14 +38,6 @@ def api(monkeypatch, user_data):
     finally:
         engine.dispose()
 
-    assert response.status_code == 201
-    user_id = response.json()
-    assert type(user_id) is int
-    assert user_id != existing_id
-
-    saved = client.get(app.url_path_for("get_user", user_id=user_id))
-    assert saved.status_code == 200
-    assert saved.json() == {"id": user_id, **data}
 
 def test_get_existing_user(api, user_data):
     client, user_id = api
@@ -62,6 +56,7 @@ def test_get_missing_user(api):
     assert response.status_code == 404
     assert response.json() == {"detail": "User not found"}
 
+
 def test_create_user(api):
     client, existing_id = api
 
@@ -77,6 +72,7 @@ def test_create_user(api):
     saved = client.get(app.url_path_for("get_user", user_id=user_id))
     assert saved.status_code == 200
     assert saved.json() == {"id": user_id, **data}
+
 
 def test_create_user_rejects_non_object_body(api):
     client, _ = api
