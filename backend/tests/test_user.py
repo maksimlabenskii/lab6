@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from backend.src.user_backend.main import app
+from backend.src.user_backend.__main__ import app
 
 
 @pytest.fixture
